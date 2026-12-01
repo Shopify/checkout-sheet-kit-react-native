@@ -1006,7 +1006,7 @@ Accelerated checkout buttons surface Apple Pay and Shop Pay options earlier in t
 
 ### Limitations
 
-Buyers can’t choose store pickup or a pickup point in Checkout Kit’s Apple Pay sheet. For pickup orders, open the full checkout sheet so buyers can choose a location and complete their purchase.
+Buyers can’t choose store pickup or a pickup point in Checkout Kit’s Apple Pay sheet. When a buyer selects pickup in your app, hide the Apple Pay button. To keep the Shop Pay button visible, [set the `wallets` prop](#customize-wallet-options) to `[AcceleratedCheckoutWallet.shopPay]`. If the buyer needs to choose a pickup location, open the full checkout sheet.
 
 ### Prerequisites
 
