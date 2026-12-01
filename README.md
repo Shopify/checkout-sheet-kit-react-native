@@ -1088,7 +1088,7 @@ You can also render buttons for a single product variant:
 
 #### Customize wallet options
 
-Set `cartRequiresPickup` when an item is available only for pickup and `buyerSelectedPickup` when the buyer chooses pickup in your app. Show only Shop Pay in either case:
+If your app offers pickup, show only Shop Pay when the cart contains a pickup-only item or the buyer has selected pickup. For other carts, the example shows both Apple Pay and Shop Pay.
 
 ```tsx
 <AcceleratedCheckoutButtons
