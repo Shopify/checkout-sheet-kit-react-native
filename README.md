@@ -1004,6 +1004,10 @@ shopify.addEventListener('geolocationRequest', async (event: GeolocationRequestE
 
 Accelerated checkout buttons surface Apple Pay and Shop Pay options earlier in the buyer journey so more orders complete without leaving your app.
 
+### Limitations
+
+Buyers can’t choose store pickup or a pickup point in Checkout Kit’s Apple Pay sheet. For pickup orders, open the full checkout sheet so buyers can choose a location and complete their purchase.
+
 ### Prerequisites
 
 - iOS 16 or later
