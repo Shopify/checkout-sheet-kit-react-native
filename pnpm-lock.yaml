@@ -154,17 +154,17 @@ importers:
         specifier: 0.88.0
         version: 0.88.0(@babel/core@7.29.13)
       '@react-navigation/bottom-tabs':
-        specifier: ^7.4.6
-        version: 7.15.9(f786fa1925b49ad99d09588cbf8bc3c2)
+        specifier: ^7.15.13
+        version: 7.15.13(f786fa1925b49ad99d09588cbf8bc3c2)
       '@react-navigation/native':
         specifier: ^7.5.0
         version: 7.5.2(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@react-navigation/native-stack':
-        specifier: 7.14.12
-        version: 7.14.12(f786fa1925b49ad99d09588cbf8bc3c2)
+        specifier: 7.14.14
+        version: 7.14.14(f786fa1925b49ad99d09588cbf8bc3c2)
       '@react-navigation/stack':
-        specifier: ^7.4.8
-        version: 7.8.10(43eef7edea0baace425ced11f9a5daf0)
+        specifier: ^7.8.13
+        version: 7.8.13(43eef7edea0baace425ced11f9a5daf0)
       '@shopify/checkout-sheet-kit':
         specifier: workspace:*
         version: link:../modules/@shopify/checkout-sheet-kit
@@ -1475,10 +1475,10 @@ packages:
       '@types/react':
         optional: true
 
-  '@react-navigation/bottom-tabs@7.15.9':
-    resolution: {integrity: sha512-Ou28A1aZLj5wiFQ3F93aIsrI4NCwn3IJzkkjNo9KLFXsc0Yks+UqrVaFlffHFLsrbajuGRG/OQpnMA1ljayY5Q==}
+  '@react-navigation/bottom-tabs@7.15.13':
+    resolution: {integrity: sha512-UZ3WteUDhe8xDWTbT3uon8CtkjiiOy3xIgYx8AI0ZmulvDzpKh+n0CW5X1z2BNCFxCJj563M+L7FH0Pf6Ov7mA==, tarball: https://registry.npmjs.org/@react-navigation/bottom-tabs/-/bottom-tabs-7.15.13.tgz}
     peerDependencies:
-      '@react-navigation/native': ^7.2.2
+      '@react-navigation/native': ^7.2.4
       react: 19.3.0
       react-native: 0.88.0
       react-native-safe-area-context: '>= 4.0.0'
@@ -1501,10 +1501,10 @@ packages:
       '@react-native-masked-view/masked-view':
         optional: true
 
-  '@react-navigation/native-stack@7.14.12':
-    resolution: {integrity: sha512-dUfpkrVeVKKV8iqXsmoUp3Rv0iH3YaB3eZwScru/FlcqAp/r3/qA6zEXkGX9hZK+/ziWAPFrf1frBSNbgOYSFQ==}
+  '@react-navigation/native-stack@7.14.14':
+    resolution: {integrity: sha512-KCKwnooV05vPw7PGqMoNmCJXARjsp51DRw/3Bw9tjOLGBkmLaUbOJJuM7IQXcI+1EWE4GjBYrfIPtiARGNUg1g==, tarball: https://registry.npmjs.org/@react-navigation/native-stack/-/native-stack-7.14.14.tgz}
     peerDependencies:
-      '@react-navigation/native': ^7.2.2
+      '@react-navigation/native': ^7.2.4
       react: 19.3.0
       react-native: 0.88.0
       react-native-safe-area-context: '>= 4.0.0'
@@ -1519,10 +1519,10 @@ packages:
   '@react-navigation/routers@7.6.6':
     resolution: {integrity: sha512-h7YSfGDkgsJgivbxUeYS5nw2SXiPT2Y951k3lEnSKUEViaR6xbSOEl3WqPiJPagQCzt89dAM8T/N/NR/t+1uMg==}
 
-  '@react-navigation/stack@7.8.10':
-    resolution: {integrity: sha512-Nwa9VOPAa7hD5Z+5S2Z3jLN8zUZwRJtz2NthFd0PKFzGPUS+6qw69PAO6J99qNBxhc+SEJ6nP+9o0ViLbCLs/A==}
+  '@react-navigation/stack@7.8.13':
+    resolution: {integrity: sha512-1soKTT70l8naBLUClezbFG5cYXnyZb5bvRQP6zslyLFe4KswTzdf6p6D4qHSX6+nbe3U4Z/7eur5Hj3lMg0TWQ==, tarball: https://registry.npmjs.org/@react-navigation/stack/-/stack-7.8.13.tgz}
     peerDependencies:
-      '@react-navigation/native': ^7.2.2
+      '@react-navigation/native': ^7.2.4
       react: 19.3.0
       react-native: 0.88.0
       react-native-gesture-handler: '>= 2.0.0'
@@ -7294,7 +7294,7 @@ snapshots:
       eslint: 8.57.1
       eslint-config-prettier: 8.10.0(eslint@8.57.1)
       eslint-plugin-eslint-comments: 3.2.0(eslint@8.57.1)
-      eslint-plugin-ft-flow: 2.0.3(@babel/eslint-parser@7.28.0(@babel/core@7.29.7)(eslint@8.57.1))(eslint@8.57.1)
+      eslint-plugin-ft-flow: 2.0.3(@babel/eslint-parser@7.28.0(@babel/core@7.29.13)(eslint@8.57.1))(eslint@8.57.1)
       eslint-plugin-jest: 29.17.1(@typescript-eslint/eslint-plugin@8.73.0(@typescript-eslint/parser@8.73.0(eslint@8.57.1)(typescript@5.9.3))(eslint@8.57.1)(typescript@5.9.3))(eslint@8.57.1)(jest@30.0.5(@types/node@26.6.0))(typescript@5.9.3)
       eslint-plugin-react: 7.37.5(eslint@8.57.1)
       eslint-plugin-react-hooks: 7.1.1(eslint@8.57.1)
@@ -7388,7 +7388,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.0
 
-  '@react-navigation/bottom-tabs@7.15.9(f786fa1925b49ad99d09588cbf8bc3c2)':
+  '@react-navigation/bottom-tabs@7.15.13(f786fa1925b49ad99d09588cbf8bc3c2)':
     dependencies:
       '@react-navigation/elements': 2.9.15(@react-native-masked-view/masked-view@0.3.2(patch_hash=095ec94411bf5ce0da25cbe386070dc94310eae5f3b89f80f0eac92a5885dfc7)(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(@react-navigation/native@7.5.2(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-safe-area-context@5.11.1(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@react-navigation/native': 7.5.2(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -7422,7 +7422,7 @@ snapshots:
     optionalDependencies:
       '@react-native-masked-view/masked-view': 0.3.2(patch_hash=095ec94411bf5ce0da25cbe386070dc94310eae5f3b89f80f0eac92a5885dfc7)(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
 
-  '@react-navigation/native-stack@7.14.12(f786fa1925b49ad99d09588cbf8bc3c2)':
+  '@react-navigation/native-stack@7.14.14(f786fa1925b49ad99d09588cbf8bc3c2)':
     dependencies:
       '@react-navigation/elements': 2.9.15(@react-native-masked-view/masked-view@0.3.2(patch_hash=095ec94411bf5ce0da25cbe386070dc94310eae5f3b89f80f0eac92a5885dfc7)(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(@react-navigation/native@7.5.2(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-safe-area-context@5.11.1(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@react-navigation/native': 7.5.2(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -7451,7 +7451,7 @@ snapshots:
     dependencies:
       nanoid: 3.3.20
 
-  '@react-navigation/stack@7.8.10(43eef7edea0baace425ced11f9a5daf0)':
+  '@react-navigation/stack@7.8.13(43eef7edea0baace425ced11f9a5daf0)':
     dependencies:
       '@react-navigation/elements': 2.9.15(@react-native-masked-view/masked-view@0.3.2(patch_hash=095ec94411bf5ce0da25cbe386070dc94310eae5f3b89f80f0eac92a5885dfc7)(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(@react-navigation/native@7.5.2(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-safe-area-context@5.11.1(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@react-navigation/native': 7.5.2(react-native@0.88.0(@babel/core@7.29.13)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -8694,7 +8694,7 @@ snapshots:
       eslint: 8.57.1
       ignore: 5.3.2
 
-  eslint-plugin-ft-flow@2.0.3(@babel/eslint-parser@7.28.0(@babel/core@7.29.7)(eslint@8.57.1))(eslint@8.57.1):
+  eslint-plugin-ft-flow@2.0.3(@babel/eslint-parser@7.28.0(@babel/core@7.29.13)(eslint@8.57.1))(eslint@8.57.1):
     dependencies:
       '@babel/eslint-parser': 7.28.0(@babel/core@7.29.13)(eslint@8.57.1)
       eslint: 8.57.1
