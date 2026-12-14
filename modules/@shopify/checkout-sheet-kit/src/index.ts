@@ -76,6 +76,10 @@ const colorSchemeValues: ReadonlySet<string> = new Set(
 );
 const logLevelValues: ReadonlySet<string> = new Set(Object.values(LogLevel));
 
+// Listener type accepted by NativeEventEmitter, taken from React Native's own
+// typings so it matches both the legacy and the Strict TypeScript API.
+type NativeEventListener = Parameters<NativeEventEmitter['addListener']>[1];
+
 class ShopifyCheckoutSheet implements ShopifyCheckoutSheetKit {
   private static eventEmitter: NativeEventEmitter = new NativeEventEmitter(
     RNShopifyCheckoutSheetKit,
@@ -178,7 +182,7 @@ class ShopifyCheckoutSheet implements ShopifyCheckoutSheetKit {
     event: CheckoutEvent,
     callback: CheckoutEventCallback,
   ): EmitterSubscription | undefined {
-    let eventCallback;
+    let eventCallback: NativeEventListener;
 
     switch (event) {
       case 'pixel':
@@ -205,7 +209,7 @@ class ShopifyCheckoutSheet implements ShopifyCheckoutSheetKit {
         );
         break;
       default:
-        eventCallback = callback;
+        eventCallback = callback as NativeEventListener;
     }
 
     // Default handler for all non-pixel events
@@ -496,8 +500,8 @@ class ShopifyCheckoutSheet implements ShopifyCheckoutSheetKit {
     event: CheckoutEvent,
     callback: CheckoutEventCallback,
     transformData?: (data: any) => any,
-  ): (eventData: string | typeof callback) => void {
-    return (eventData: string | typeof callback): void => {
+  ): NativeEventListener {
+    return (eventData: unknown): void => {
       try {
         if (typeof eventData === 'string') {
           try {
