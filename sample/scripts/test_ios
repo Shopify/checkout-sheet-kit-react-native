@@ -5,23 +5,42 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TEST_APP_DIR="$REPO_ROOT/test/rct-integration-app"
-export BUNDLE_GEMFILE="$REPO_ROOT/sample/Gemfile"
-export RCT_NEW_ARCH_ENABLED="${RCT_NEW_ARCH_ENABLED:-1}"
+PROJECT="RCTIntegrationApp.xcodeproj"
 
 CURRENT_SIMULATOR_UUID="${CURRENT_SIMULATOR_UUID:-}"
 source "$SCRIPT_DIR/simulator"
 dest="$(get_sim_destination)"
 
-bundle check || bundle install
+rm -rf "$TEST_APP_DIR/RCTIntegrationApp.xcworkspace" "$TEST_APP_DIR/Pods"
 
 cd "$TEST_APP_DIR"
-pnpm install --ignore-workspace --frozen-lockfile --ignore-scripts --config.node-linker=hoisted
 xcodegen generate --spec project.yml
-if [ "${CI:-false}" = true ] && [ "$RCT_NEW_ARCH_ENABLED" = 1 ]; then
-  bundle exec pod install --deployment
-else
-  bundle exec pod install
-fi
+
+node -e '
+  const fs = require("node:fs");
+  const assert = require("node:assert/strict");
+  const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  const resolved = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+  const pin = resolved.pins.find(entry => entry.identity === "checkout-sheet-kit-swift");
+  assert.ok(pin, "Package.resolved must pin checkout-sheet-kit-swift");
+  assert.equal(
+    pin.state.version,
+    manifest.checkoutKit.nativeSdkVersions.ios,
+    "test/rct-integration-app/Package.resolved must match checkoutKit.nativeSdkVersions.ios"
+  );
+' "$REPO_ROOT/modules/@shopify/checkout-sheet-kit/package.json" "$TEST_APP_DIR/Package.resolved"
+
+RESOLUTION_DIR="$PROJECT/project.xcworkspace/xcshareddata/swiftpm"
+mkdir -p "$RESOLUTION_DIR"
+cp "$TEST_APP_DIR/Package.resolved" "$RESOLUTION_DIR/Package.resolved"
+
+SETUP_APPLE_SPM="$(node -p "require.resolve('react-native/scripts/setup-apple-spm', {paths: [process.argv[1]]})" "$REPO_ROOT")"
+node "$SETUP_APPLE_SPM" add \
+  --xcodeproj "$PROJECT" \
+  --product-name RCTIntegrationApp \
+  --yes
+
+node "$REPO_ROOT/scripts/configure-rct-integration-spm.mjs" --xcodeproj "$PROJECT"
 
 if [ "${1:-}" = --prepare-only ]; then
   exit 0
@@ -29,11 +48,16 @@ fi
 
 run_xcodebuild() {
   xcodebuild test \
-    -workspace RCTIntegrationApp.xcworkspace \
+    -project "$PROJECT" \
     -scheme RCTIntegrationApp \
+    -configuration Debug \
     -destination "$dest" \
+    -derivedDataPath build/swiftpm \
+    -skipPackagePluginValidation \
     -disableAutomaticPackageResolution \
+    -onlyUsePackageVersionsFromResolvedFile \
     -sdk iphonesimulator \
+    CODE_SIGNING_ALLOWED=NO \
     COMPILER_INDEX_STORE_ENABLE=NO \
     "$@"
 }

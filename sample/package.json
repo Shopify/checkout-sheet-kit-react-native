@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "android": "sh ./scripts/android",
-    "clean": "rm -rf node_modules ios/build ios/ReactNative.xcodeproj ios/ReactNative.xcworkspace vendor",
+    "clean": "rm -rf node_modules ios/build ios/ReactNative.xcodeproj ios/ReactNative.xcworkspace",
     "clean:android": "(cd android && ./gradlew clean)",
     "build:android": "sh ./scripts/build_android",
     "release:android": "sh ./scripts/release_android",

@@ -16,7 +16,6 @@ updates:
           - 'actions/setup-java'
           - 'actions/cache'
           - 'pnpm/action-setup'
-          - 'ruby/setup-ruby'
         update-types: [minor, patch]
       ci-quality:
         applies-to: version-updates
@@ -127,32 +126,6 @@ updates:
           - 'react-native-nitro-modules'
           - 'react-native-quick-crypto'
           - 'react-native-quick-base64'
-    allow:
-      - dependency-name: '*'
-        update-types:
-          - 'version-update:semver-patch'
-
-  # iOS dependencies (Bundler/CocoaPods via Gemfile)
-  - package-ecosystem: bundler
-    directory: '/sample'
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    groups:
-      ios-build-toolchain:
-        applies-to: version-updates
-        patterns:
-          - 'cocoapods*'
-          - 'activesupport'
-          - 'addressable'
-          - 'concurrent-ruby'
-          - 'json'
-          - 'xcodeproj'
-          - 'logger'
-          - 'bigdecimal'
-          - 'benchmark'
-          - 'mutex_m'
     allow:
       - dependency-name: '*'
         update-types:

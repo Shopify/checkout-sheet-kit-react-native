@@ -34,11 +34,6 @@ up:
       meet: |
         pnpm install
   - custom:
-      name: Install gems
-      met?: (cd sample/ios && bundle check)
-      meet: |
-        (cd sample/ios && bundle install)
-  - custom:
       name: Generate SwiftPM sample
       met?: test -f sample/ios/ReactNative.xcodeproj/project.pbxproj
       meet: |
