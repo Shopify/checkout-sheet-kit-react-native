@@ -65,6 +65,7 @@ pnpm-debug.log
 # Ruby / CocoaPods
 /**/Pods/
 /vendor/bundle/
+sample/vendor
 
 # Temporary files created by Metro to check the health of the file watcher
 .metro-health-check*
@@ -95,9 +96,6 @@ modules/@shopify/checkout-sheet-kit/android/gradlew.bat
 # Sample bundle
 **/index.android.bundle
 
-# Local gems
-sample/vendor
-
 # Sample app
 sample/**/AndroidManifest.xml
 
@@ -110,5 +108,6 @@ test/rct-integration-app/RCTIntegrationApp/Info.plist
 test/rct-integration-app/RCTIntegrationAppTests/Info.plist
 
 !sample/ios/Package.resolved
+!test/rct-integration-app/Package.resolved
 test/rct-integration-app/.xcode.env
 test/rct-integration-app/PrivacyInfo.xcprivacy

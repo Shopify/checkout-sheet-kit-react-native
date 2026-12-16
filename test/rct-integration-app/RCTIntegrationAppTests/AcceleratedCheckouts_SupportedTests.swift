@@ -21,11 +21,13 @@
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
+@testable import CheckoutSheetKitReactNativeSwift
 import Foundation
 import PassKit
-import SwiftUI
-@testable import RNShopifyCheckoutSheetKit
+import React
+@testable import ShopifyAcceleratedCheckouts
 @testable import ShopifyCheckoutSheetKit
+import SwiftUI
 import XCTest
 
 struct WalletButtons {

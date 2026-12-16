@@ -131,11 +131,8 @@ pnpm test
 # Run the packed npm consumer with SwiftPM in Debug and Release
 pnpm test:swiftpm
 
-# Run Swift tests with the old React Native bridge
-RCT_NEW_ARCH_ENABLED=0 pnpm sample test:ios
-
-# Run Swift tests with the New Architecture
-RCT_NEW_ARCH_ENABLED=1 pnpm sample test:ios
+# Run Swift tests for the Native Module
+pnpm sample test:ios
 
 # Run Java tests for the Native Module
 pnpm sample test:android
@@ -146,9 +143,9 @@ The comment-only `sample/ios/Podfile` is required by React Native CLI project
 discovery; it is not a CocoaPods build target. The published library retains its
 podspec for existing consumers.
 
-The native test host in `test/rct-integration-app/` pins React Native 0.80
-separately and uses CocoaPods. Its minimal UIKit app runs the existing native
-tests without starting Metro or loading the sample's dependencies.
+The native test host in `test/rct-integration-app/` uses SwiftPM and XcodeGen
+with the workspace React Native version. Its minimal UIKit app runs the native
+unit tests without starting Metro or loading the sample's dependencies.
 
 ## Running the sample app
 

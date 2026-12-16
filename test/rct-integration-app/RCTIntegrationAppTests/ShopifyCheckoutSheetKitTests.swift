@@ -22,7 +22,7 @@
  */
 
 import Foundation
-@testable import RNShopifyCheckoutSheetKit
+@testable import CheckoutSheetKitReactNativeSwift
 @testable import ShopifyCheckoutSheetKit
 import XCTest
 

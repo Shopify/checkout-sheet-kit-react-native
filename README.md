@@ -174,11 +174,8 @@ and Release without launching the sample, run `pnpm sample build:ios`.
 
 Run `pnpm test:swiftpm` to test a small consumer installed from the packed npm
 archive in Debug and Release. The generated project and results are in
-`build/swiftpm-consumer/`. Native unit tests run separately with React Native
-0.80 and CocoaPods: `RCT_NEW_ARCH_ENABLED=0 pnpm sample test:ios` exercises the
-old bridge; `RCT_NEW_ARCH_ENABLED=1 pnpm sample test:ios` exercises the New
-Architecture. These tests use `test/rct-integration-app/`, so sample dependency
-upgrades do not remove compatibility coverage.
+`build/swiftpm-consumer/`. Run `pnpm sample test:ios` to run native unit tests
+with SwiftPM and XcodeGen via `test/rct-integration-app/`.
 
 ## Basic Usage
 
