@@ -28,7 +28,7 @@ import type {
   Double,
   Float,
   UnsafeMixed,
-} from 'react-native/Libraries/Types/CodegenTypes';
+} from './codegenTypes';
 
 type FailEvent = Readonly<{
   __typename: string;

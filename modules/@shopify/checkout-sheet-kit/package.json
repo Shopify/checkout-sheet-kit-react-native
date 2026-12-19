@@ -29,7 +29,7 @@
     "clean": "rm -rf lib",
     "build": "bob build",
     "lint": "pnpm run typecheck && eslint src",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.specs.json",
     "api:check": "pnpm build && node ./scripts/extract-api.mjs",
     "api:dump": "pnpm build && node ./scripts/extract-api.mjs --local"
   },
