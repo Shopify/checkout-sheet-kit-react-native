@@ -544,7 +544,10 @@ export class LifecycleEventParseError extends Error {
     super(message, options);
     this.name = 'LifecycleEventParseError';
 
-    if (Error.captureStackTrace) {
+    if (
+      'captureStackTrace' in Error &&
+      typeof Error.captureStackTrace === 'function'
+    ) {
       Error.captureStackTrace(this, LifecycleEventParseError);
     }
   }

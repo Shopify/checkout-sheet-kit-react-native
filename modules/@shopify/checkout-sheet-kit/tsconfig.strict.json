@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "customConditions": ["react-native"],
+    "types": ["react"]
+  },
+  "include": ["src"]
+}
