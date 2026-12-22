@@ -1,7 +1,0 @@
-{
-  "extends": "./tsconfig.build.json",
-  "compilerOptions": {
-    "customConditions": ["react-native"]
-  },
-  "include": ["src/specs/**/*.ts"]
-}
