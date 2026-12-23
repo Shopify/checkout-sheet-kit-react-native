@@ -281,8 +281,8 @@ public class ShopifyCheckoutSheetKitModuleTest {
 
     shopifyCheckoutSheetKitModule.setConfig(config);
 
-    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme().getId())
-        .isEqualTo("light");
+    ColorScheme.Light scheme = (ColorScheme.Light) ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme();
+    assertThat(scheme.getColors().getWebViewBackground()).isEqualTo(new Color.SRGB(0xFFFFFFFF));
   }
 
   @Test
@@ -292,30 +292,91 @@ public class ShopifyCheckoutSheetKitModuleTest {
 
     shopifyCheckoutSheetKitModule.setConfig(config);
 
-    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme().getId())
-        .isEqualTo("dark");
+    ColorScheme.Dark scheme = (ColorScheme.Dark) ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme();
+    assertThat(scheme.getColors().getWebViewBackground()).isEqualTo(new Color.SRGB(0xFF000000));
+  }
+
+  @Test
+  public void testColorsOnlyUpdateKeepsTheSelectedScheme() {
+    shopifyCheckoutSheetKitModule.setConfig(JavaOnlyMap.of("colorScheme", "dark"));
+    JavaOnlyMap colors = createValidDarkColors();
+    colors.putString("headerTextColor", "#123456");
+
+    shopifyCheckoutSheetKitModule.setConfig(JavaOnlyMap.of("colors", JavaOnlyMap.of("android", colors)));
+
+    ColorScheme.Dark scheme = (ColorScheme.Dark) ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme();
+    assertThat(scheme.getColors().getHeaderFont()).isEqualTo(new Color.SRGB(0xFF123456));
   }
 
   @Test
   public void testCanConfigureAutomaticColorSchemeWithLightAndDarkColors() {
     JavaOnlyMap lightColors = createValidLightColors();
+    lightColors.putString("progressIndicator", "#2d2a38");
+    lightColors.putNull("closeButtonColor");
     JavaOnlyMap darkColors = createValidDarkColors();
+    darkColors.putString("progressIndicator", "#0087ff");
+    darkColors.putString("closeButtonColor", "#ffffff");
+    JavaOnlyMap androidColors = JavaOnlyMap.of("light", lightColors, "dark", darkColors);
 
-    JavaOnlyMap androidColors = new JavaOnlyMap();
-    androidColors.putMap("light", lightColors);
-    androidColors.putMap("dark", darkColors);
+    shopifyCheckoutSheetKitModule.setConfig(createConfigWithAndroidColors("automatic", androidColors));
 
-    JavaOnlyMap colorsConfig = new JavaOnlyMap();
-    colorsConfig.putMap("android", androidColors);
+    ColorScheme.Automatic scheme = (ColorScheme.Automatic) ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme();
+    assertThat(scheme.getLightColors().getProgressIndicator()).isEqualTo(new Color.SRGB(0xFF2D2A38));
+    assertThat(scheme.getDarkColors().getProgressIndicator()).isEqualTo(new Color.SRGB(0xFF0087FF));
+    assertThat(scheme.getLightColors().getCloseIconTint()).isNull();
+    assertThat(scheme.getDarkColors().getCloseIconTint()).isEqualTo(new Color.SRGB(0xFFFFFFFF));
+  }
 
-    JavaOnlyMap config = new JavaOnlyMap();
-    config.putString("colorScheme", "automatic");
-    config.putMap("colors", colorsConfig);
+  @Test
+  public void testAutomaticOverridesApplyWhenUsingTheDefaultScheme() {
+    JavaOnlyMap androidColors = JavaOnlyMap.of("light", createValidLightColors(), "dark", createValidDarkColors());
+    JavaOnlyMap config = JavaOnlyMap.of("colors", JavaOnlyMap.of("android", androidColors));
 
     shopifyCheckoutSheetKitModule.setConfig(config);
 
-    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme().getId())
-        .isEqualTo("automatic");
+    ColorScheme.Automatic scheme = (ColorScheme.Automatic) ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme();
+    assertThat(scheme.getLightColors().getWebViewBackground()).isEqualTo(new Color.SRGB(0xFFFFFFFF));
+    assertThat(scheme.getDarkColors().getWebViewBackground()).isEqualTo(new Color.SRGB(0xFF000000));
+  }
+
+  @Test
+  public void testAutomaticSchemeKeepsBothDefaultsWhenOnePaletteIsInvalid() {
+    JavaOnlyMap invalidDarkColors = createValidDarkColors();
+    invalidDarkColors.putString("progressIndicator", "invalid");
+    JavaOnlyMap androidColors = JavaOnlyMap.of("light", createValidLightColors(), "dark", invalidDarkColors);
+
+    shopifyCheckoutSheetKitModule.setConfig(createConfigWithAndroidColors("automatic", androidColors));
+
+    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme()).isEqualTo(new ColorScheme.Automatic());
+  }
+
+  @Test
+  public void testAutomaticSchemeKeepsBothDefaultsWhenOnePaletteIsMissing() {
+    JavaOnlyMap androidColors = JavaOnlyMap.of("dark", createValidDarkColors());
+
+    shopifyCheckoutSheetKitModule.setConfig(createConfigWithAndroidColors("automatic", androidColors));
+
+    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme()).isEqualTo(new ColorScheme.Automatic());
+  }
+
+  @Test
+  public void testAutomaticSchemeIgnoresNonMapPalette() {
+    JavaOnlyMap androidColors = JavaOnlyMap.of("light", "invalid", "dark", createValidDarkColors());
+
+    shopifyCheckoutSheetKitModule.setConfig(createConfigWithAndroidColors("automatic", androidColors));
+
+    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme()).isEqualTo(new ColorScheme.Automatic());
+  }
+
+  @Test
+  public void testAutomaticSchemeIgnoresNonStringColor() {
+    JavaOnlyMap light = createValidLightColors();
+    light.putInt("headerTextColor", 42);
+    JavaOnlyMap androidColors = JavaOnlyMap.of("light", light, "dark", createValidDarkColors());
+
+    shopifyCheckoutSheetKitModule.setConfig(createConfigWithAndroidColors("automatic", androidColors));
+
+    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme()).isEqualTo(new ColorScheme.Automatic());
   }
 
   @Test
@@ -331,9 +392,7 @@ public class ShopifyCheckoutSheetKitModuleTest {
     // Should not throw exception
     shopifyCheckoutSheetKitModule.setConfig(config);
 
-    // Should fall back to basic light scheme without custom colors
-    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme().getId())
-        .isEqualTo("light");
+    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme()).isEqualTo(new ColorScheme.Light());
   }
 
   @Test
@@ -346,9 +405,7 @@ public class ShopifyCheckoutSheetKitModuleTest {
 
     shopifyCheckoutSheetKitModule.setConfig(config);
 
-    // Should fall back to basic scheme since colors are incomplete
-    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme().getId())
-        .isEqualTo("light");
+    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme()).isEqualTo(new ColorScheme.Light());
   }
 
   @Test

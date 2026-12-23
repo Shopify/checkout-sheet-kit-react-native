@@ -24,7 +24,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SO
 package com.shopify.reactnative.checkoutsheetkit;
 
 import android.app.Activity;
-import android.content.Context;
 import androidx.activity.ComponentActivity;
 import androidx.annotation.NonNull;
 import com.facebook.react.bridge.ReactApplicationContext;
@@ -34,6 +33,7 @@ import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.ReadableMap;
+import com.facebook.react.bridge.ReadableType;
 import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.module.annotations.ReactModule;
 import com.facebook.react.turbomodule.core.interfaces.TurboModule;
@@ -41,7 +41,6 @@ import com.shopify.checkoutsheetkit.*;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 @ReactModule(name = ShopifyCheckoutSheetKitModule.NAME)
 public class ShopifyCheckoutSheetKitModule extends ReactContextBaseJavaModule implements TurboModule {
@@ -137,8 +136,6 @@ public class ShopifyCheckoutSheetKitModule extends ReactContextBaseJavaModule im
 
   @ReactMethod
   public void setConfig(ReadableMap config) {
-    Context context = getReactApplicationContext();
-
     ShopifyCheckoutSheetKit.configure(configuration -> {
       if (config.hasKey("preloading")) {
         configuration.setPreloading(new Preloading(config.getBoolean("preloading")));
@@ -151,25 +148,11 @@ public class ShopifyCheckoutSheetKitModule extends ReactContextBaseJavaModule im
         configuration.setLogLevel(LogLevel.ERROR);
       }
 
-      if (config.hasKey("colorScheme")) {
-        ColorScheme colorScheme = getColorScheme(Objects.requireNonNull(config.getString("colorScheme")));
-        ReadableMap colorsConfig = config.hasKey("colors") ? config.getMap("colors") : null;
-        ReadableMap androidConfig = null;
-
-        if (colorsConfig != null && colorsConfig.hasKey("android")) {
-          androidConfig = colorsConfig.getMap("android");
-        }
-
-        if (this.isValidColorConfig(androidConfig)) {
-          ColorScheme colorSchemeWithOverrides = getColors(colorScheme, androidConfig);
-          if (colorSchemeWithOverrides != null) {
-            configuration.setColorScheme(colorSchemeWithOverrides);
-            checkoutConfig = configuration;
-            return;
-          }
-        }
-
-        configuration.setColorScheme(colorScheme);
+      String schemeName = config.hasKey("colorScheme") ? config.getString("colorScheme") : null;
+      ReadableMap androidColors = getColorMap(getColorMap(config, "colors"), "android");
+      if (schemeName != null || androidColors != null) {
+        ColorScheme scheme = schemeName != null ? getColorScheme(schemeName) : configuration.getColorScheme();
+        configuration.setColorScheme(withColorOverrides(scheme, androidColors));
       }
 
       checkoutConfig = configuration;
@@ -250,50 +233,15 @@ public class ShopifyCheckoutSheetKitModule extends ReactContextBaseJavaModule im
     return "error";
   }
 
-  private boolean isValidColorConfig(ReadableMap config) {
-    if (config == null) {
-      return false;
+  private ReadableMap getColorMap(ReadableMap config, String key) {
+    if (config == null || !config.hasKey(key) || config.getType(key) != ReadableType.Map) {
+      return null;
     }
-
-    String[] requiredColorKeys = { "backgroundColor", "progressIndicator", "headerTextColor", "headerBackgroundColor" };
-
-    for (String key : requiredColorKeys) {
-      if (!config.hasKey(key) || config.getString(key) == null || parseColor(config.getString(key)) == null) {
-        return false;
-      }
-    }
-
-    // closeButtonColor is optional, so we only validate it if it's present
-    if (config.hasKey("closeButtonColor") && config.getString("closeButtonColor") != null) {
-      if (parseColor(config.getString("closeButtonColor")) == null) {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
-  private boolean isValidColorScheme(ColorScheme colorScheme, ReadableMap colorConfig) {
-    if (colorConfig == null) {
-      return false;
-    }
-
-    if (colorScheme instanceof ColorScheme.Automatic) {
-      if (!colorConfig.hasKey("light") || !colorConfig.hasKey("dark")) {
-        return false;
-      }
-
-      boolean validLight = this.isValidColorConfig(colorConfig.getMap("light"));
-      boolean validDark = this.isValidColorConfig(colorConfig.getMap("dark"));
-
-      return validLight && validDark;
-    }
-
-    return this.isValidColorConfig(colorConfig);
+    return config.getMap(key);
   }
 
   private Color parseColorFromConfig(ReadableMap config, String colorKey) {
-    if (!config.hasKey(colorKey) || config.isNull(colorKey)) {
+    if (!config.hasKey(colorKey) || config.getType(colorKey) != ReadableType.String) {
       return null;
     }
 
@@ -311,52 +259,38 @@ public class ShopifyCheckoutSheetKitModule extends ReactContextBaseJavaModule im
     Color progressIndicator = parseColorFromConfig(config, "progressIndicator");
     Color closeButtonColor = parseColorFromConfig(config, "closeButtonColor");
 
-    if (webViewBackground != null && progressIndicator != null && headerFont != null && headerBackground != null) {
-      return new Colors(
-          webViewBackground,
-          headerBackground,
-          headerFont,
-          progressIndicator,
-          // Parameter allows passing a custom drawable, we'll just support custom color
-          // for now
-          null,
-          closeButtonColor);
-    }
-
-    return null;
-  }
-
-  private ColorScheme getColors(ColorScheme colorScheme, ReadableMap config) {
-    if (!this.isValidColorScheme(colorScheme, config)) {
+    if (webViewBackground == null || progressIndicator == null || headerFont == null || headerBackground == null) {
       return null;
     }
 
-    if (colorScheme instanceof ColorScheme.Automatic && this.isValidColorScheme(colorScheme, config)) {
-      Colors lightColors = createColorsFromConfig(config.getMap("light"));
-      Colors darkColors = createColorsFromConfig(config.getMap("dark"));
+    // A missing or null tint is optional. An invalid override rejects the palette.
+    if (closeButtonColor == null && config.hasKey("closeButtonColor") && !config.isNull("closeButtonColor")) {
+      return null;
+    }
 
-      if (lightColors != null && darkColors != null) {
-        ColorScheme.Automatic automaticColorScheme = (ColorScheme.Automatic) colorScheme;
-        automaticColorScheme.setLightColors(lightColors);
-        automaticColorScheme.setDarkColors(darkColors);
-        return automaticColorScheme;
-      }
+    return new Colors(webViewBackground, headerBackground, headerFont, progressIndicator, null, closeButtonColor);
+  }
+
+  private ColorScheme withColorOverrides(ColorScheme scheme, ReadableMap config) {
+    if (scheme instanceof ColorScheme.Automatic) {
+      Colors light = createColorsFromConfig(getColorMap(config, "light"));
+      Colors dark = createColorsFromConfig(getColorMap(config, "dark"));
+      return light != null && dark != null ? new ColorScheme.Automatic(light, dark) : scheme;
     }
 
     Colors colors = createColorsFromConfig(config);
-
-    if (colors != null) {
-      if (colorScheme instanceof ColorScheme.Light) {
-        ((ColorScheme.Light) colorScheme).setColors(colors);
-      } else if (colorScheme instanceof ColorScheme.Dark) {
-        ((ColorScheme.Dark) colorScheme).setColors(colors);
-      } else if (colorScheme instanceof ColorScheme.Web) {
-        ((ColorScheme.Web) colorScheme).setColors(colors);
-      }
-      return colorScheme;
+    if (colors == null) {
+      return scheme;
     }
 
-    return null;
+    if (scheme instanceof ColorScheme.Light) {
+      return new ColorScheme.Light(colors);
+    } else if (scheme instanceof ColorScheme.Dark) {
+      return new ColorScheme.Dark(colors);
+    } else if (scheme instanceof ColorScheme.Web) {
+      return new ColorScheme.Web(colors);
+    }
+    return scheme;
   }
 
   private Color parseColor(String colorStr) {
