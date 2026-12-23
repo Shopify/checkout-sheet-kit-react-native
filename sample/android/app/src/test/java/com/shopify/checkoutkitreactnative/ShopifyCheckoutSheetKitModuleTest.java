@@ -20,7 +20,9 @@ import com.shopify.checkoutsheetkit.Preloading;
 import com.shopify.checkoutsheetkit.ColorScheme;
 import com.shopify.checkoutsheetkit.LogLevel;
 import com.shopify.checkoutsheetkit.pixelevents.PixelEvent;
+import com.shopify.checkoutsheetkit.pixelevents.Checkout;
 import com.shopify.checkoutsheetkit.pixelevents.StandardPixelEvent;
+import com.shopify.checkoutsheetkit.pixelevents.StandardPixelEventData;
 import com.shopify.checkoutsheetkit.pixelevents.CustomPixelEvent;
 import com.shopify.checkoutsheetkit.pixelevents.EventType;
 import com.shopify.checkoutsheetkit.lifecycleevents.CheckoutCompletedEvent;
@@ -45,6 +47,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import android.content.Context;
+import android.webkit.GeolocationPermissions;
+
+import kotlinx.serialization.json.Json;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -518,6 +523,8 @@ public class ShopifyCheckoutSheetKitModuleTest {
   @Test
   public void testCanProcessStandardPixelEvents() {
     CustomCheckoutEventProcessor processor = new CustomCheckoutEventProcessor(mockContext, mockReactContext);
+    Checkout checkout = Json.Default.decodeFromString(Checkout.Companion.serializer(),
+        "{\"order\":{\"customer\":{\"isFirstOrder\":true}}}");
 
     PixelEvent standardEvent = new StandardPixelEvent(
         "test-id",
@@ -525,14 +532,15 @@ public class ShopifyCheckoutSheetKitModuleTest {
         "2023-01-01T00:00:00Z",
         EventType.STANDARD,
         null,
-        null);
+        new StandardPixelEventData(checkout));
 
     processor.onWebPixelEvent(standardEvent);
 
     verify(mockEventEmitter).emit(eq("pixel"), stringCaptor.capture());
 
-    assertThat(stringCaptor.getValue())
-        .contains("test-id", "page_viewed", "STANDARD");
+    assertThat(stringCaptor.getValue()).contains(
+        "\"id\":\"test-id\"", "\"name\":\"page_viewed\"", "\"type\":\"STANDARD\"",
+        "\"context\":null", "\"firstOrder\":true");
   }
 
   @Test
@@ -549,10 +557,17 @@ public class ShopifyCheckoutSheetKitModuleTest {
 
     processor.onWebPixelEvent(customEvent);
 
-    verify(mockEventEmitter).emit(eq("pixel"), stringCaptor.capture());
+    assertEvent("pixel",
+        "{\"id\":\"custom-id\",\"name\":\"custom_event\",\"timestamp\":\"2023-01-01T00:00:00Z\","
+            + "\"type\":\"CUSTOM\",\"context\":null,\"customData\":\"{\\\"customAttribute\\\":\\\"value\\\"}\"}");
+  }
 
-    assertThat(stringCaptor.getValue())
-        .contains("custom-id", "custom_event", "CUSTOM", "customAttribute");
+  @Test
+  public void testCanProcessGeolocationRequests() {
+    CustomCheckoutEventProcessor processor = new CustomCheckoutEventProcessor(mockContext, mockReactContext);
+    processor.onGeolocationPermissionsShowPrompt("https://example.com", mock(GeolocationPermissions.Callback.class));
+
+    assertEvent("geolocationRequest", "{\"origin\":\"https://example.com\"}");
   }
 
   @Test
@@ -574,10 +589,11 @@ public class ShopifyCheckoutSheetKitModuleTest {
 
     processor.onCheckoutCompleted(completedEvent);
 
-    verify(mockEventEmitter).emit(eq("completed"), stringCaptor.capture());
-
-    assertThat(stringCaptor.getValue())
-        .contains("order-123", "test@example.com", "cart-token");
+    assertEvent("completed",
+        "{\"orderDetails\":{\"billingAddress\":null,\"cart\":{\"lines\":[],\"price\":{"
+            + "\"discounts\":[],\"shipping\":null,\"subtotal\":null,\"taxes\":null,\"total\":null},"
+            + "\"token\":\"cart-token\"},\"deliveries\":[],\"email\":\"test@example.com\","
+            + "\"id\":\"order-123\",\"paymentMethods\":[],\"phone\":\"+1234567890\"}}");
   }
 
   /**
@@ -625,17 +641,16 @@ public class ShopifyCheckoutSheetKitModuleTest {
     CustomCheckoutEventProcessor processor = new CustomCheckoutEventProcessor(mockContext, mockReactContext);
 
     HttpException mockException = mock(HttpException.class);
-    when(mockException.getErrorDescription()).thenReturn("Not Found");
+    when(mockException.getErrorDescription()).thenReturn("Not \"Found\"\nTry again");
     when(mockException.getErrorCode()).thenReturn("http_error");
     when(mockException.isRecoverable()).thenReturn(false);
     when(mockException.getStatusCode()).thenReturn(404);
 
     processor.onCheckoutFailed(mockException);
 
-    verify(mockEventEmitter).emit(eq("error"), stringCaptor.capture());
-
-    assertThat(stringCaptor.getValue())
-        .contains("CheckoutHTTPError", "Not Found", "http_error", "\"statusCode\":404", "\"recoverable\":false");
+    assertEvent("error",
+        "{\"__typename\":\"CheckoutHTTPError\",\"message\":\"Not \\\"Found\\\"\\nTry again\","
+            + "\"code\":\"http_error\",\"statusCode\":404,\"recoverable\":false}");
   }
 
   /**
@@ -669,6 +684,12 @@ public class ShopifyCheckoutSheetKitModuleTest {
   /**
    * Helpers
    */
+
+  private void assertEvent(String name, String expectedJson) {
+    verify(mockEventEmitter).emit(eq(name), stringCaptor.capture());
+    assertThat(Json.Default.parseToJsonElement(stringCaptor.getValue()))
+        .isEqualTo(Json.Default.parseToJsonElement(expectedJson));
+  }
 
   private WritableMap getResolvedConfig() {
     PromiseMock promise = new PromiseMock();
