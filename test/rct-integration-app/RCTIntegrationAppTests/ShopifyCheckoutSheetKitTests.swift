@@ -341,12 +341,13 @@ class ShopifyCheckoutSheetKitTests: XCTestCase {
 
     func testPresentReusesPreloadedCheckoutAndAttachesDelegate() throws {
         let root = try XCTUnwrap(RCTShopifyCheckoutSheetKit.getRootViewController())
-        let animationsEnabled = UIView.areAnimationsEnabled
         let originalTitle = ShopifyCheckoutSheetKit.configuration.title
-        UIView.setAnimationsEnabled(false)
         defer {
-            root.dismiss(animated: false)
-            UIView.setAnimationsEnabled(animationsEnabled)
+            if root.presentedViewController != nil {
+                let dismissed = expectation(description: "Checkout dismissed")
+                root.dismiss(animated: false) { dismissed.fulfill() }
+                wait(for: [dismissed], timeout: 5)
+            }
             ShopifyCheckoutSheetKit.configuration.title = originalTitle
             ShopifyCheckoutSheetKit.invalidate()
         }
@@ -360,7 +361,11 @@ class ShopifyCheckoutSheetKitTests: XCTestCase {
         XCTAssertTrue(preloaded.isPreloadRequest)
 
         shopifyCheckoutSheetKit.present(url.absoluteString)
-        waitForMainQueue()
+        let presented = expectation(for: NSPredicate { _, _ in
+            guard let sheet = root.presentedViewController else { return false }
+            return sheet.viewIfLoaded?.window != nil && !sheet.isBeingPresented
+        }, evaluatedWith: root)
+        wait(for: [presented], timeout: 5)
 
         let sheet = try XCTUnwrap(root.presentedViewController as? CheckoutViewController)
         XCTAssertTrue(shopifyCheckoutSheetKit.checkoutSheet === sheet)
