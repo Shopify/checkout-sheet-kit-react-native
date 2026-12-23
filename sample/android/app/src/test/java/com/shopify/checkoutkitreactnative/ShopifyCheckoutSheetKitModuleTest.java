@@ -9,18 +9,21 @@ import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.modules.core.DeviceEventManagerModule;
-import com.shopify.checkoutsheetkit.CheckoutException;
 import com.shopify.checkoutsheetkit.CheckoutExpiredException;
+import com.shopify.checkoutsheetkit.CheckoutSheetKitDialog;
 import com.shopify.checkoutsheetkit.CheckoutSheetKitException;
+import com.shopify.checkoutsheetkit.CheckoutUnavailableException;
 import com.shopify.checkoutsheetkit.ClientException;
 import com.shopify.checkoutsheetkit.ConfigurationException;
 import com.shopify.checkoutsheetkit.HttpException;
 import com.shopify.checkoutsheetkit.ShopifyCheckoutSheetKit;
 import com.shopify.checkoutsheetkit.Preloading;
+import com.shopify.checkoutsheetkit.Color;
 import com.shopify.checkoutsheetkit.ColorScheme;
 import com.shopify.checkoutsheetkit.LogLevel;
 import com.shopify.checkoutsheetkit.pixelevents.PixelEvent;
 import com.shopify.checkoutsheetkit.pixelevents.Checkout;
+import com.shopify.checkoutsheetkit.pixelevents.MoneyV2;
 import com.shopify.checkoutsheetkit.pixelevents.StandardPixelEvent;
 import com.shopify.checkoutsheetkit.pixelevents.StandardPixelEventData;
 import com.shopify.checkoutsheetkit.pixelevents.CustomPixelEvent;
@@ -28,8 +31,13 @@ import com.shopify.checkoutsheetkit.pixelevents.EventType;
 import com.shopify.checkoutsheetkit.lifecycleevents.CheckoutCompletedEvent;
 import com.shopify.checkoutsheetkit.lifecycleevents.OrderDetails;
 import com.shopify.checkoutsheetkit.lifecycleevents.CartInfo;
+import com.shopify.checkoutsheetkit.lifecycleevents.CartLine;
+import com.shopify.checkoutsheetkit.lifecycleevents.DeliveryDetails;
+import com.shopify.checkoutsheetkit.lifecycleevents.DeliveryInfo;
+import com.shopify.checkoutsheetkit.lifecycleevents.PaymentMethod;
 import com.shopify.checkoutsheetkit.lifecycleevents.Price;
 import com.shopify.reactnative.checkoutsheetkit.ShopifyCheckoutSheetKitModule;
+import com.shopify.reactnative.checkoutsheetkit.ShopifyCheckoutSheetKitPackage;
 import com.shopify.reactnative.checkoutsheetkit.CustomCheckoutEventProcessor;
 
 import org.junit.After;
@@ -50,9 +58,15 @@ import android.content.Context;
 import android.webkit.GeolocationPermissions;
 
 import kotlinx.serialization.json.Json;
+import kotlinx.serialization.json.JsonNull;
+import kotlinx.serialization.json.JsonObject;
+
+import static kotlinx.serialization.json.JsonElementKt.JsonPrimitive;
+import static kotlinx.serialization.json.JsonElementKt.getJsonObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @RunWith(MockitoJUnitRunner.class)
 public class ShopifyCheckoutSheetKitModuleTest {
@@ -60,6 +74,8 @@ public class ShopifyCheckoutSheetKitModuleTest {
   private ReactApplicationContext mockReactContext;
   @Mock
   private ComponentActivity mockComponentActivity;
+  @Mock
+  private CheckoutSheetKitDialog mockDialog;
   @Mock
   private DeviceEventManagerModule.RCTDeviceEventEmitter mockEventEmitter;
   @Mock
@@ -129,18 +145,33 @@ public class ShopifyCheckoutSheetKitModuleTest {
    */
 
   @Test
-  public void testCanPresentCheckout() {
-    try (MockedStatic<ShopifyCheckoutSheetKit> mockedShopifyCheckoutSheetKit = Mockito
-        .mockStatic(ShopifyCheckoutSheetKit.class)) {
-      String checkoutUrl = "https://shopify.com";
-      shopifyCheckoutSheetKitModule.present(checkoutUrl);
+  public void testPresentAndDismissOnlyClosesTheCheckoutOnce() {
+    shopifyCheckoutSheetKitModule.dismiss();
+    presentCheckout();
 
-      verify(mockComponentActivity).runOnUiThread(runnableCaptor.capture());
-      runnableCaptor.getValue().run();
+    shopifyCheckoutSheetKitModule.dismiss();
+    shopifyCheckoutSheetKitModule.dismiss();
 
-      mockedShopifyCheckoutSheetKit.verify(() -> {
-        ShopifyCheckoutSheetKit.present(eq(checkoutUrl), any(), any());
-      });
+    verify(mockDialog).dismiss();
+  }
+
+  @Test
+  public void testPresentAndPreloadWithoutAnActivityAreIgnored() {
+    when(mockReactContext.getCurrentActivity()).thenReturn(null);
+    try (MockedStatic<ShopifyCheckoutSheetKit> kit = mockStatic(ShopifyCheckoutSheetKit.class)) {
+      shopifyCheckoutSheetKitModule.preload("https://example.com/checkout");
+      shopifyCheckoutSheetKitModule.present("https://example.com/checkout");
+
+      kit.verifyNoInteractions();
+    }
+  }
+
+  @Test
+  public void testInvalidateCacheInvalidatesNativeCheckout() {
+    try (MockedStatic<ShopifyCheckoutSheetKit> kit = mockStatic(ShopifyCheckoutSheetKit.class)) {
+      shopifyCheckoutSheetKitModule.invalidateCache();
+
+      kit.verify(ShopifyCheckoutSheetKit::invalidate);
     }
   }
 
@@ -160,6 +191,16 @@ public class ShopifyCheckoutSheetKitModuleTest {
   /**
    * Module name and version
    */
+
+  @Test
+  public void testPackageRegistersAndResolvesTheCheckoutModule() {
+    ShopifyCheckoutSheetKitPackage checkoutPackage = new ShopifyCheckoutSheetKitPackage();
+    String name = "ShopifyCheckoutSheetKit";
+
+    assertThat(checkoutPackage.getReactModuleInfoProvider().getReactModuleInfos()).containsKey(name);
+    assertThat(checkoutPackage.getModule(name, mockReactContext)).isInstanceOf(ShopifyCheckoutSheetKitModule.class);
+    assertThat(checkoutPackage.getModule("OtherModule", mockReactContext)).isNull();
+  }
 
   @Test
   public void testModuleName() {
@@ -208,6 +249,29 @@ public class ShopifyCheckoutSheetKitModuleTest {
 
     assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme().getId())
         .isEqualTo("dark");
+  }
+
+  @Test
+  public void testWebColorSchemeAppliesNativeOverridesAndPreservesAlpha() {
+    JavaOnlyMap colors = createValidLightColors();
+    colors.putString("backgroundColor", "#123456");
+    colors.putString("closeButtonColor", "#80ABCDEF");
+    shopifyCheckoutSheetKitModule.setConfig(createConfigWithAndroidColors("web_default", colors));
+
+    assertThat(getResolvedConfig().getString("colorScheme")).isEqualTo("web_default");
+    ColorScheme.Web scheme = (ColorScheme.Web) ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme();
+    assertThat(scheme.getColors().getWebViewBackground()).isEqualTo(new Color.SRGB(0xFF123456));
+    assertThat(scheme.getColors().getCloseIconTint()).isEqualTo(new Color.SRGB(0x80ABCDEF));
+  }
+
+  @Test
+  public void testUnknownColorSchemeFallsBackToAutomatic() {
+    JavaOnlyMap config = new JavaOnlyMap();
+    config.putString("colorScheme", "unknown");
+
+    shopifyCheckoutSheetKitModule.setConfig(config);
+
+    assertThat(getResolvedConfig().getString("colorScheme")).isEqualTo("automatic");
   }
 
   @Test
@@ -296,8 +360,8 @@ public class ShopifyCheckoutSheetKitModuleTest {
 
     shopifyCheckoutSheetKitModule.setConfig(config);
 
-    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme().getId())
-        .isEqualTo("light");
+    ColorScheme.Light scheme = (ColorScheme.Light) ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme();
+    assertThat(scheme.getColors().getCloseIconTint()).isEqualTo(new Color.SRGB(0xFFFF0000));
   }
 
   @Test
@@ -318,13 +382,9 @@ public class ShopifyCheckoutSheetKitModuleTest {
     androidColors.putString("closeButtonColor", "invalid-color");
     JavaOnlyMap config = createConfigWithAndroidColors("light", androidColors);
 
-    // The method should not throw an exception when given invalid close button
-    // color
     shopifyCheckoutSheetKitModule.setConfig(config);
 
-    // Verify the color scheme was set correctly despite invalid close button color
-    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme().getId())
-        .isEqualTo("light");
+    assertThat(ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme()).isEqualTo(new ColorScheme.Light());
   }
 
   /**
@@ -538,9 +598,16 @@ public class ShopifyCheckoutSheetKitModuleTest {
 
     verify(mockEventEmitter).emit(eq("pixel"), stringCaptor.capture());
 
-    assertThat(stringCaptor.getValue()).contains(
-        "\"id\":\"test-id\"", "\"name\":\"page_viewed\"", "\"type\":\"STANDARD\"",
-        "\"context\":null", "\"firstOrder\":true");
+    JsonObject pixel = getJsonObject(Json.Default.parseToJsonElement(stringCaptor.getValue()));
+    JsonObject data = getJsonObject(pixel.get("data"));
+    JsonObject checkoutData = getJsonObject(data.get("checkout"));
+    JsonObject order = getJsonObject(checkoutData.get("order"));
+    assertThat(order.get("customer")).isEqualTo(Json.Default.parseToJsonElement(
+        "{\"id\":null,\"firstOrder\":true}"));
+    assertThat(pixel).containsEntry("id", JsonPrimitive("test-id"))
+        .containsEntry("name", JsonPrimitive("page_viewed"))
+        .containsEntry("type", JsonPrimitive("STANDARD"))
+        .containsEntry("context", JsonNull.INSTANCE);
   }
 
   @Test
@@ -563,11 +630,49 @@ public class ShopifyCheckoutSheetKitModuleTest {
   }
 
   @Test
-  public void testCanProcessGeolocationRequests() {
-    CustomCheckoutEventProcessor processor = new CustomCheckoutEventProcessor(mockContext, mockReactContext);
-    processor.onGeolocationPermissionsShowPrompt("https://example.com", mock(GeolocationPermissions.Callback.class));
+  public void testGeolocationDecisionIsAppliedOnceToTheRequestingOrigin() {
+    CustomCheckoutEventProcessor processor = presentCheckout();
+    GeolocationPermissions.Callback callback = mock(GeolocationPermissions.Callback.class);
 
+    processor.onGeolocationPermissionsShowPrompt("https://example.com", callback);
     assertEvent("geolocationRequest", "{\"origin\":\"https://example.com\"}");
+
+    shopifyCheckoutSheetKitModule.initiateGeolocationRequest(true);
+    shopifyCheckoutSheetKitModule.initiateGeolocationRequest(false);
+    verify(callback, only()).invoke("https://example.com", true, false);
+  }
+
+  @Test
+  public void testGeolocationDecisionBeforePresentationIsIgnored() {
+    shopifyCheckoutSheetKitModule.initiateGeolocationRequest(true);
+
+    CustomCheckoutEventProcessor processor = presentCheckout();
+    GeolocationPermissions.Callback callback = mock(GeolocationPermissions.Callback.class);
+    processor.onGeolocationPermissionsShowPrompt("https://example.com", callback);
+    verifyNoInteractions(callback);
+  }
+
+  @Test
+  public void testHiddenGeolocationPromptDiscardsCallbackBeforeNextRequest() {
+    CustomCheckoutEventProcessor processor = presentCheckout();
+    GeolocationPermissions.Callback hidden = mock(GeolocationPermissions.Callback.class);
+    GeolocationPermissions.Callback current = mock(GeolocationPermissions.Callback.class);
+
+    processor.onGeolocationPermissionsShowPrompt("https://example.com", hidden);
+    processor.onGeolocationPermissionsHidePrompt();
+    shopifyCheckoutSheetKitModule.initiateGeolocationRequest(true);
+    processor.onGeolocationPermissionsShowPrompt("https://other.example.com", current);
+    shopifyCheckoutSheetKitModule.initiateGeolocationRequest(false);
+
+    verifyNoInteractions(hidden);
+    verify(current, only()).invoke("https://other.example.com", false, false);
+  }
+
+  @Test
+  public void testCheckoutCancellationEmitsCloseWithoutPayload() {
+    presentCheckout().onCheckoutCanceled();
+
+    verify(mockEventEmitter, only()).emit("close", null);
   }
 
   @Test
@@ -596,9 +701,73 @@ public class ShopifyCheckoutSheetKitModuleTest {
             + "\"id\":\"order-123\",\"paymentMethods\":[],\"phone\":\"+1234567890\"}}");
   }
 
+  @Test
+  public void testCompletedCheckoutPreservesLinePricesDeliveryAndPaymentDetails() {
+    MoneyV2 price = new MoneyV2(12.25, "CAD");
+    CartLine line = new CartLine(List.of(), null, "variant-1", price, "product-1", 2, "Tea");
+    Price totals = new Price(List.of(), null, null, null, new MoneyV2(24.50, "CAD"));
+    CartInfo cart = new CartInfo(List.of(line), totals, "cart-token");
+    DeliveryInfo delivery = new DeliveryInfo(new DeliveryDetails(null, null, "Standard"), "shipping");
+    PaymentMethod payment = new PaymentMethod(Map.of("brand", "Visa", "lastDigits", "0123"), "creditCard");
+    OrderDetails order = new OrderDetails(null, cart, List.of(delivery), null, "order-123", List.of(payment), null);
+
+    presentCheckout().onCheckoutCompleted(new CheckoutCompletedEvent(order));
+
+    assertEvent("completed", """
+        {"orderDetails": {
+          "id": "order-123", "email": null, "phone": null, "billingAddress": null,
+          "cart": {
+            "token": "cart-token",
+            "lines": [{
+              "title": "Tea", "quantity": 2, "merchandiseId": "variant-1", "productId": "product-1",
+              "price": {"amount": 12.25, "currencyCode": "CAD"}, "image": null, "discounts": []
+            }],
+            "price": {
+              "total": {"amount": 24.5, "currencyCode": "CAD"},
+              "discounts": [], "shipping": null, "subtotal": null, "taxes": null
+            }
+          },
+          "deliveries": [{
+            "method": "shipping", "details": {"name": "Standard", "location": null, "additionalInfo": null}
+          }],
+          "paymentMethods": [{"type": "creditCard", "details": {"brand": "Visa", "lastDigits": "0123"}}]
+        }}
+        """);
+  }
+
   /**
    * Errors
    */
+
+  @Test
+  public void testConfigurationErrorHasNoHttpStatus() {
+    presentCheckout().onCheckoutFailed(new ConfigurationException(
+        "Password required", ConfigurationException.STOREFRONT_PASSWORD_REQUIRED, false));
+
+    assertEvent("error", """
+        {"__typename":"ConfigurationError","message":"Password required",
+         "code":"storefront_password_required","recoverable":false}
+        """);
+  }
+
+  @Test
+  public void testInternalErrorPreservesRecoveryAndCode() {
+    presentCheckout().onCheckoutFailed(new CheckoutSheetKitException(
+        "Renderer exited", CheckoutSheetKitException.RENDER_PROCESS_GONE, true));
+
+    assertEvent("error", """
+        {"__typename":"InternalError","message":"Renderer exited","code":"render_process_gone","recoverable":true}
+        """);
+  }
+
+  @Test
+  public void testUnrecognizedErrorRetainsNativeDetails() {
+    presentCheckout().onCheckoutFailed(new CheckoutUnavailableException("Unavailable", "unavailable", false));
+
+    assertEvent("error", """
+        {"__typename":"UnknownError","message":"Unavailable","code":"unavailable","recoverable":false}
+        """);
+  }
 
   @Test
   public void testCanProcessCheckoutExpiredErrors() {
@@ -684,6 +853,21 @@ public class ShopifyCheckoutSheetKitModuleTest {
   /**
    * Helpers
    */
+
+  private CustomCheckoutEventProcessor presentCheckout() {
+    String url = "https://example.com/checkout";
+    ArgumentCaptor<CustomCheckoutEventProcessor> processor = ArgumentCaptor.forClass(CustomCheckoutEventProcessor.class);
+    try (MockedStatic<ShopifyCheckoutSheetKit> kit = mockStatic(ShopifyCheckoutSheetKit.class)) {
+      kit.when(() -> ShopifyCheckoutSheetKit.present(eq(url), same(mockComponentActivity), any()))
+          .thenReturn(mockDialog);
+      shopifyCheckoutSheetKitModule.present(url);
+      verify(mockComponentActivity).runOnUiThread(runnableCaptor.capture());
+      runnableCaptor.getValue().run();
+
+      kit.verify(() -> ShopifyCheckoutSheetKit.present(eq(url), same(mockComponentActivity), processor.capture()));
+      return processor.getValue();
+    }
+  }
 
   private void assertEvent(String name, String expectedJson) {
     verify(mockEventEmitter).emit(eq(name), stringCaptor.capture());
