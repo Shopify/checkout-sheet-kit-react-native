@@ -293,12 +293,11 @@ public class ShopifyCheckoutSheetKitModule extends ReactContextBaseJavaModule im
   }
 
   private Color parseColorFromConfig(ReadableMap config, String colorKey) {
-    if (config.hasKey(colorKey)) {
-      String colorStr = config.getString(colorKey);
-      return parseColor(colorStr);
+    if (!config.hasKey(colorKey) || config.isNull(colorKey)) {
+      return null;
     }
 
-    return null;
+    return parseColor(config.getString(colorKey));
   }
 
   private Colors createColorsFromConfig(ReadableMap config) {

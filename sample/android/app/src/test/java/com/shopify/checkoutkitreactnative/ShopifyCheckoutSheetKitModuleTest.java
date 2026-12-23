@@ -377,6 +377,18 @@ public class ShopifyCheckoutSheetKitModuleTest {
   }
 
   @Test
+  public void testNullCloseButtonColorKeepsOtherOverridesAndDefaultTint() {
+    JavaOnlyMap colors = createValidLightColors();
+    colors.putNull("closeButtonColor");
+
+    shopifyCheckoutSheetKitModule.setConfig(createConfigWithAndroidColors("light", colors));
+
+    ColorScheme.Light scheme = (ColorScheme.Light) ShopifyCheckoutSheetKitModule.checkoutConfig.getColorScheme();
+    assertThat(scheme.getColors().getWebViewBackground()).isEqualTo(new Color.SRGB(0xFFFFFFFF));
+    assertThat(scheme.getColors().getCloseIconTint()).isNull();
+  }
+
+  @Test
   public void testCanSetConfigWithInvalidCloseButtonColor() {
     JavaOnlyMap androidColors = createValidLightColors();
     androidColors.putString("closeButtonColor", "invalid-color");
